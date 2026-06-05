@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>AspNetCoreExample</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\JobBoards.HhRu\JobBoards.HhRu.csproj" />
+    <ProjectReference Include="..\..\src\JobBoards.ZarplataRu\JobBoards.ZarplataRu.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/samples/">
+    <Project Path="samples/AspNetCoreExample/AspNetCoreExample.csproj" />
+    <Project Path="samples/ConsoleQuickStart/ConsoleQuickStart.csproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/JobBoards.Abstractions/JobBoards.Abstractions.csproj" />
+    <Project Path="src/JobBoards.HhRu/JobBoards.HhRu.csproj" />
+    <Project Path="src/JobBoards.ZarplataRu/JobBoards.ZarplataRu.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/JobBoards.Tests/JobBoards.Tests.csproj" />
+  </Folder>
+</Solution>
