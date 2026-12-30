@@ -8,10 +8,15 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    runs-on: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'XIRTAX-7/JobBoards' && 'studio403-linux' || 'ubuntu-latest' }}
+    timeout-minutes: 20
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
