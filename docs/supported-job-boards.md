@@ -28,10 +28,6 @@ Capability matrix for implemented providers.
 
 ## Choosing a provider
 
-Register **one** `IJobBoardClient` implementation per DI container scope. To use multiple providers in one application, register keyed services or resolve concrete client types (`HhRuClient`, `ZarplataRuClient`) separately.
-
-## Future providers
-
-Planned pattern: one NuGet package per provider + optional meta-package `JobBoards` referencing all clients.
+For a single provider, inject `IJobBoardClient`. With both registrations, inject `HhRuClient` and `ZarplataRuClient` separately or request `IEnumerable<IJobBoardClient>` in registration order. A single `IJobBoardClient` resolves to the last registered provider.
 
 See [CONTRIBUTING.md](../CONTRIBUTING.md) for implementation guidelines.

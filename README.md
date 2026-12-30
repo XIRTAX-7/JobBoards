@@ -1,142 +1,81 @@
 # JobBoards
 
-[![CI](https://github.com/XIRTAX-7/JobBoards/actions/workflows/ci.yml/badge.svg)](https://github.com/XIRTAX-7/JobBoards/actions/workflows/ci.yml)
+[![CI](https://github.com/XIRTAX-7/JobBoards/actions/workflows/ci.yml/badge.svg)](https://github.com/XIRTAX-7/JobBoards/actions/workflows/ci.yml) · [English](https://github.com/XIRTAX-7/JobBoards/blob/v1.0.1/README.en.md) · [Релиз 1.0.1](https://github.com/XIRTAX-7/JobBoards/releases/tag/v1.0.1)
 
-**English:** [README.en.md](README.en.md)
+Библиотека для .NET 10 ищет вакансии на hh.ru и Zarplata.ru и приводит ответы обоих API к модели `Vacancy`. Через `IJobBoardClient` можно искать вакансии, получать детали по ID или ссылке и извлекать ID из ссылки без сетевого запроса.
 
-.NET-библиотека для получения вакансий с российских job board и нормализации их в единую доменную модель. Подходит и для портфолио, и для реального использования: общие абстракции, DI, типизированные ошибки, парсинг URL и unit-тесты.
+## Установка
 
-**Поддерживаемые провайдеры:** [hh.ru](https://hh.ru) · [Zarplata.ru](https://zarplata.ru)
+Скачайте три файла `.nupkg` из релиза в один каталог. Добавьте в проект нужный клиент. Он автоматически подключит `JobBoards.Abstractions` с интерфейсами, моделями и исключениями.
 
-> **Важно:** публичные API job board могут ограничивать доступ (HTTP 403). Unit-тесты работают offline; live-запросы в samples могут падать — это ожидаемо.
+```xml
+<PackageReference Include="JobBoards.HhRu" Version="1.0.1" />
+```
 
-## Быстрый старт
+Для Zarplata.ru укажите `JobBoards.ZarplataRu`. В каталоге проекта восстановите пакеты, подставив путь к скачанным файлам. Второй источник нужен для зависимостей Microsoft.
 
 ```bash
-git clone https://github.com/XIRTAX-7/JobBoards.git
-cd JobBoards
-dotnet build JobBoards.slnx
-dotnet test JobBoards.slnx
+dotnet restore --source ./packages --source https://api.nuget.org/v3/index.json
 ```
 
-### Установка пакетов (после публикации в NuGet)
+## ASP.NET Core
 
-```bash
-dotnet add package JobBoards.HhRu
-# или
-dotnet add package JobBoards.ZarplataRu
-```
-
-Для локальной разработки — ссылка на проекты из `src/`.
-
-## Использование
-
-### Регистрация через DI (ASP.NET Core)
-
-```csharp
-builder.Services.AddHhRuJobBoard(
-    builder.Configuration.GetSection("JobBoards:HhRu"));
-```
-
-`appsettings.json`:
+Укажите имя приложения и рабочий адрес для связи в `appsettings.json`. Без контактных данных hh.ru может ответить HTTP 403.
 
 ```json
 {
   "JobBoards": {
-    "HhRu": {
-      "BaseUrl": "https://api.hh.ru",
-      "UserAgent": "MyApp/1.0 (contact@example.com)"
-    }
+    "HhRu": { "UserAgent": "MyApp/1.0 (contact@example.com)" },
+    "ZarplataRu": { "UserAgent": "MyApp/1.0 (contact@example.com)" }
   }
 }
 ```
 
-hh.ru требует осмысленный заголовок `User-Agent` с контактными данными.
-
-### Поиск вакансий
+Пример `Program.cs` для hh.ru. Для Zarplata.ru замените `HhRu` на `ZarplataRu` в пространстве имён, методе регистрации и имени секции. При необходимости задайте ключ через переменную окружения `JobBoards__ZarplataRu__ApiKey`.
 
 ```csharp
-public class VacancyService(IJobBoardClient client)
-{
-    public async Task<VacancySearchResult> SearchAsync(CancellationToken ct)
+using JobBoards.Abstractions.Interfaces;
+using JobBoards.Abstractions.Models;
+using JobBoards.HhRu;
+
+var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddHhRuJobBoard(builder.Configuration.GetSection("JobBoards:HhRu"));
+
+var app = builder.Build();
+app.MapGet("/vacancies", (IJobBoardClient client, CancellationToken ct) =>
+    client.SearchAsync(new VacancySearchParams
     {
-        return await client.SearchAsync(new VacancySearchParams
-        {
-            Keyword = "C# developer",
-            City = "1",       // Москва (area id hh.ru)
-            SalaryFrom = 150_000,
-            PageSize = 20
-        }, ct);
-    }
-}
+        Keyword = "C# developer",
+        City = "1",
+        PageSize = 20
+    }, ct));
+app.Run();
 ```
 
-### Получение вакансии по URL
+Если нужны оба провайдера, зарегистрируйте оба и запрашивайте конкретные типы `HhRuClient` и `ZarplataRuClient`. При запросе одного `IJobBoardClient` контейнер вернёт последний зарегистрированный клиент.
+
+## Работа со ссылками
 
 ```csharp
-var vacancy = await client.GetByUrlAsync(
-    "https://hh.ru/vacancy/123456789?source=feed");
-
-// Или только парсинг ID (без HTTP-запроса):
-var id = client.ParseIdFromUrl("https://novosibirsk.hh.ru/vacancy/123456789");
+var id = client.ParseIdFromUrl("https://novosibirsk.hh.ru/vacancy/123456789?source=feed");
+var vacancy = await client.GetByIdAsync(id, ct);
 ```
 
-## Пакеты
+Метод `GetByUrlAsync` объединяет эти операции. Если вакансия отсутствует (HTTP 404), клиент возвращает `null`. При неверном формате ссылки возникает `JobBoardException` с кодом `invalid_vacancy_url`. Для HTTP 429 предусмотрен `JobBoardRateLimitException` с необязательным `RetryAfter`.
 
-| Пакет | Описание |
-|-------|----------|
-| `JobBoards.Abstractions` | `IJobBoardClient`, модели, исключения |
-| `JobBoards.HhRu` | клиент API hh.ru + DI-расширения |
-| `JobBoards.ZarplataRu` | клиент API Zarplata.ru + DI-расширения |
+## Сборка из исходников
 
-## Возможности
-
-- **Единый контракт** — один интерфейс `IJobBoardClient` для всех провайдеров
-- **Нормализованная модель** — `Vacancy`, `SalaryRange`, `EmploymentType` независимо от источника
-- **DI из коробки** — `AddHhRuJobBoard` / `AddZarplataRuJobBoard` с `IOptions`
-- **Парсинг URL** — извлечение ID из полных ссылок (региональные поддомены, query-параметры)
-- **Типизированные ошибки** — `JobBoardException`, `JobBoardNotFoundException`, `JobBoardRateLimitException`
-- **XML-документация** — публичный API задокументирован для IDE и NuGet
-
-## Что реализовано
-
-Проект демонстрирует:
-
-1. **Абстракция провайдеров** — общий `IJobBoardClient` поверх разных API job board
-2. **Маппинг DTO → domain** — отдельные DTO-слои и мапперы в общую модель `Vacancy`
-3. **HttpClient + DI** — typed clients, привязка options, structured logging
-4. **Обработка ошибок** — маппинг HTTP-статусов (404, 403, 429) в доменные исключения
-5. **Покрытие тестами** — мапперы, парсинг URL (валидные/невалидные), валидация параметров поиска
-6. **NuGet-ready** — `dotnet pack` собирает пакеты `JobBoards.*` с символами
-
-## Примеры
-
-| Проект | Описание |
-|--------|----------|
-| [`samples/ConsoleQuickStart`](samples/ConsoleQuickStart) | Минимальное консольное приложение: поиск + получение по URL |
-| [`samples/AspNetCoreExample`](samples/AspNetCoreExample) | Web API: `/vacancies/search` и `/vacancies/by-url` |
+Установите SDK .NET 10. Тесты работают без доступа к сайтам вакансий. Примеры отправляют реальные запросы.
 
 ```bash
-dotnet run --project samples/ConsoleQuickStart
+dotnet restore JobBoards.slnx
+dotnet build JobBoards.slnx -c Release --no-restore
+dotnet test JobBoards.slnx -c Release --no-build
+dotnet pack JobBoards.slnx -c Release --no-build -o ./artifacts
+dotnet run --project samples/ConsoleQuickStart -- zarplata
 dotnet run --project samples/AspNetCoreExample
 ```
 
-## Документация
+Документация · [Настройки](https://github.com/XIRTAX-7/JobBoards/blob/v1.0.1/docs/configuration.md) · [Примеры](https://github.com/XIRTAX-7/JobBoards/blob/v1.0.1/docs/examples.md) · [Провайдеры](https://github.com/XIRTAX-7/JobBoards/blob/v1.0.1/docs/supported-job-boards.md) · [Архитектура](https://github.com/XIRTAX-7/JobBoards/blob/v1.0.1/docs/architecture.md)
 
-- [Архитектура](docs/architecture.md)
-- [Поддерживаемые job board](docs/supported-job-boards.md)
-- [Конфигурация](docs/configuration.md)
-- [Примеры](docs/examples.md)
-
-## Сборка и тесты
-
-```bash
-dotnet restore
-dotnet build -c Release
-dotnet test -c Release
-dotnet pack -c Release -o ./artifacts
-```
-
-## Лицензия
-
-MIT — см. [LICENSE](LICENSE).
+[MIT](https://github.com/XIRTAX-7/JobBoards/blob/v1.0.1/LICENSE) · [История изменений](https://github.com/XIRTAX-7/JobBoards/blob/v1.0.1/CHANGELOG.md)

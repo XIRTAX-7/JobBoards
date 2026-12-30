@@ -7,7 +7,7 @@ Both providers use the standard .NET Options pattern bound from `IConfiguration`
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
 | `BaseUrl` | `string` | `https://api.hh.ru` | API base URL |
-| `UserAgent` | `string` | `InterviewCoder/1.0` | Sent as `User-Agent` and `HH-User-Agent` |
+| `UserAgent` | `string` | `JobBoards/1.0` | Sent as `User-Agent` and `HH-User-Agent` |
 
 ### appsettings.json
 
@@ -43,7 +43,7 @@ hh.ru [requires](https://api.hh.ru/openapi/redoc) a descriptive User-Agent with 
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
 | `BaseUrl` | `string` | `https://api.zarplata.ru` | API base URL |
-| `UserAgent` | `string` | `InterviewCoder/1.0` | HTTP User-Agent header |
+| `UserAgent` | `string` | `JobBoards/1.0` | HTTP User-Agent header |
 | `ApiKey` | `string?` | `null` | Optional Bearer token |
 
 ### appsettings.json
@@ -74,8 +74,8 @@ When `ApiKey` is set, the client adds `Authorization: Bearer {ApiKey}`.
 Options bind with the usual `__` separator:
 
 ```bash
-JobBoards__HhRu__UserAgent=MyApp/1.0 (dev@example.com)
-JobBoards__ZarplataRu__ApiKey=your-key-here
+export JobBoards__HhRu__UserAgent='MyApp/1.0 (dev@example.com)'
+export JobBoards__ZarplataRu__ApiKey='your-key-here'
 ```
 
 ## Search parameters — `VacancySearchParams`
@@ -85,9 +85,9 @@ Shared across providers (each client maps to provider-specific query params):
 | Property | Type | Description |
 |----------|------|-------------|
 | `Keyword` | `string?` | Search text |
-| `City` | `string?` | City name or area id (provider-specific) |
-| `SalaryFrom` | `decimal?` | Minimum salary filter |
-| `SalaryTo` | `decimal?` | Maximum salary (reserved) |
+| `City` | `string?` | Numeric area ID or a recognized city name. Unknown names omit the area filter. |
+| `SalaryFrom` | `decimal?` | Sends `salary` and `only_with_salary=true` |
+| `SalaryTo` | `decimal?` | Reserved. Neither provider sends this field. |
 | `Employment` | `EmploymentType?` | Full, Part, Contract, … |
 | `Page` | `int` | Zero-based page index (default `0`) |
 | `PageSize` | `int` | Items per page (default `20`) |

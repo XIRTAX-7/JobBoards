@@ -85,15 +85,15 @@ Invalid vacancy URLs throw `JobBoardException` with `ErrorCode = invalid_vacancy
 Providers register a typed `HttpClient` via `IHttpClientFactory`:
 
 - Base address from options
-- Default headers (`User-Agent`, `Accept`, optional `Authorization`)
-- Client registered as `Scoped` implementing `IJobBoardClient`
+- Default headers (`User-Agent`, `Accept`, plus `HH-User-Agent` for hh.ru or optional `Authorization` for Zarplata.ru)
+- Concrete clients are transient. The `IJobBoardClient` registration is scoped.
 
 This enables logging, test doubles, and resilient HTTP configuration in consuming applications.
 
 ## Testing strategy
 
-- **Unit tests only** for mappers and URL parsing — fast, deterministic, no network
+- **Unit tests** cover mappers, URL parsing and search parameter defaults without network access
 - **Samples** demonstrate live API usage; may fail when APIs restrict access
-- **CI** runs `dotnet test` and `dotnet pack` on every push/PR
+- **CI** builds, tests and packs pushes and pull requests targeting `main` or `master`
 
 See [supported-job-boards.md](supported-job-boards.md) for per-provider capability matrix.

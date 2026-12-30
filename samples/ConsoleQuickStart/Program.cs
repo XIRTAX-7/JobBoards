@@ -12,7 +12,8 @@ var providerName = args.Length > 0 ? args[0].ToLowerInvariant() : "hh";
 var services = new ServiceCollection();
 services.AddLogging(builder => builder.AddConsole().SetMinimumLevel(LogLevel.Information));
 
-if (providerName is "zarplata" or "zp")
+var useZarplata = providerName is "zarplata" or "zp";
+if (useZarplata)
 {
     services.AddZarplataRuJobBoard(new ConfigurationBuilder()
         .AddInMemoryCollection(new Dictionary<string, string?>
@@ -77,7 +78,9 @@ catch (Exception ex)
     Console.ResetColor();
     Console.WriteLine();
     Console.WriteLine("Demonstrating URL parsing (works offline):");
-    var sampleUrl = "https://hh.ru/vacancy/123456789?source=feed";
+    var sampleUrl = useZarplata
+        ? "https://zarplata.ru/vacancy/123456789?source=feed"
+        : "https://hh.ru/vacancy/123456789?source=feed";
     Console.WriteLine($"  URL: {sampleUrl}");
     Console.WriteLine($"  Parsed ID: {client.ParseIdFromUrl(sampleUrl)}");
 }

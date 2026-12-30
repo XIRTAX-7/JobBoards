@@ -14,6 +14,12 @@ dotnet run --project samples/ConsoleQuickStart -- zarplata
 Minimal registration without ASP.NET:
 
 ```csharp
+using JobBoards.Abstractions.Interfaces;
+using JobBoards.HhRu;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+
 var services = new ServiceCollection();
 services.AddLogging(b => b.AddConsole());
 
@@ -26,7 +32,8 @@ services.AddHhRuJobBoard(new ConfigurationBuilder()
     .Build());
 
 await using var provider = services.BuildServiceProvider();
-var client = provider.GetRequiredService<IJobBoardClient>();
+using var scope = provider.CreateScope();
+var client = scope.ServiceProvider.GetRequiredService<IJobBoardClient>();
 ```
 
 ## ASP.NET Core Web API
@@ -87,7 +94,7 @@ Supported URL variants (hh.ru):
 ```csharp
 try
 {
-    var result = await client.SearchAsync(params, ct);
+    var result = await client.SearchAsync(new VacancySearchParams { Keyword = "C#" }, ct);
 }
 catch (JobBoardRateLimitException ex)
 {
@@ -109,14 +116,23 @@ catch (JobBoardException ex)
 ## Pack and reference locally
 
 ```bash
-dotnet pack -c Release -o ./artifacts
-dotnet add package JobBoards.HhRu --source ./artifacts
+dotnet pack JobBoards.slnx -c Release -o ./artifacts
 ```
 
-Or project reference during development:
+In the consuming project, add a package reference and restore from both sources:
 
 ```xml
-<ProjectReference Include="..\src\JobBoards.HhRu\JobBoards.HhRu.csproj" />
+<PackageReference Include="JobBoards.HhRu" Version="1.0.1" />
+```
+
+```bash
+dotnet restore --source /path/to/JobBoards/artifacts --source https://api.nuget.org/v3/index.json
+```
+
+For development with a sibling checkout, use a project reference:
+
+```xml
+<ProjectReference Include="../JobBoards/src/JobBoards.HhRu/JobBoards.HhRu.csproj" />
 ```
 
 ## Offline demonstration
@@ -131,6 +147,6 @@ Assert.Equal("999888777", id);
 Run tests:
 
 ```bash
-dotnet test --filter "FullyQualifiedName~ParseIdFromUrl"
-dotnet test --filter "FullyQualifiedName~Mapper"
+dotnet test JobBoards.slnx --filter "FullyQualifiedName~ParseIdFromUrl"
+dotnet test JobBoards.slnx --filter "FullyQualifiedName~Mapper"
 ```
