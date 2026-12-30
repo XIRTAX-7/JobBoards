@@ -35,7 +35,8 @@ else
 }
 
 await using var provider = services.BuildServiceProvider();
-var client = provider.GetRequiredService<IJobBoardClient>();
+await using var scope = provider.CreateAsyncScope();
+var client = scope.ServiceProvider.GetRequiredService<IJobBoardClient>();
 
 Console.WriteLine($"JobBoards ConsoleQuickStart — provider: {providerName}");
 Console.WriteLine(new string('-', 60));

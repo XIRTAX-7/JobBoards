@@ -2,6 +2,7 @@
 
   <PropertyGroup>
     <IsPackable>false</IsPackable>
+    <WarnOnPackingNonPackableProject>false</WarnOnPackingNonPackableProject>
     <RootNamespace>AspNetCoreExample</RootNamespace>
   </PropertyGroup>
 
